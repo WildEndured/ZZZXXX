@@ -34,11 +34,14 @@
 
           <g id="figureLayer" stroke="#000000" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">
             <g id="headGroup"></g>
+            
+            <!-- ИСПРАВЛЕНИЕ: Торс разбит на подгруппы для независимого наклона -->
             <g id="torsoGroup">
-              <g id="neckGroup"></g>
-              <g id="chestGroup"></g>
-              <g id="pelvisGroup"></g>
+               <g id="neckGroup"></g>
+               <g id="chestGroup"></g>
+               <g id="pelvisGroup"></g>
             </g>
+
             <g id="armLeftGroup"></g>
             <g id="armRightGroup"></g>
             <g id="legLeftGroup"></g>
@@ -65,6 +68,7 @@
 
         <section class="block">
           <h2>Голова</h2>
+          <!-- ДОБАВЛЕНО: Наклон головы -->
           <label class="row">
             <span>Наклон головы: <b id="headTiltVal">0</b>°</span>
             <input type="range" id="headTilt" min="-45" max="45" step="1" value="0" />
@@ -109,6 +113,7 @@
 
         <section class="block">
           <h2>Торс</h2>
+           <!-- ДОБАВЛЕНО: Наклоны торса -->
           <label class="row">
             <span>Наклон груди: <b id="torsoChestTiltVal">0</b>°</span>
             <input type="range" id="torsoChestTilt" min="-45" max="45" step="1" value="0" />
@@ -117,6 +122,7 @@
             <span>Наклон таза: <b id="torsoPelvisTiltVal">0</b>°</span>
             <input type="range" id="torsoPelvisTilt" min="-45" max="45" step="1" value="0" />
           </label>
+          
           <label class="row">
             <span>Ширина шеи: <b id="torsoNeckWidthVal">20</b>%</span>
             <input type="range" id="torsoNeckWidth" min="0.05" max="0.6" step="0.01" value="0.20" />
