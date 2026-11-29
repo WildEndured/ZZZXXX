@@ -1,4 +1,3 @@
-js/arm.js
 /* js/arm.js — Этап 2: Суставы + контуры рук (использует Torso.lastGeometry) */
 
 (function () {
