@@ -6,10 +6,18 @@
   const NS = 'http://www.w3.org/2000/svg';
 
   const params = {
-    neckWidth: 0.20, chestWidth: 0.7, chestHeightCorr: -0.15, topNarrow: 0.6, bottomWide: 0.8,
-    pelvisWidthCorr: 0, pelvisHeightCorr: 0, pelvisRounding: 0.6,
-    chestTilt: 0, pelvisTilt: 0,
-    trapNeckAttach: 0.5, trapShoulderAttach: 0,
+    neckWidth: 0.20, 
+    chestWidth: 0.7, 
+    chestHeightCorr: -0.15, 
+    topNarrow: 0.6, 
+    bottomWide: 0.8,
+    pelvisWidthCorr: 0, 
+    pelvisHeightCorr: 0, 
+    pelvisRounding: 0.6,
+    chestTilt: 0,   // НОВЫЙ ПАРАМЕТР
+    pelvisTilt: 0,  // НОВЫЙ ПАРАМЕТР
+    trapNeckAttach: 0.5, 
+    trapShoulderAttach: 0,
   };
 
   const DEFAULT_PARAMS = Object.freeze({ ...params });
@@ -17,10 +25,12 @@
 
   function ensureDom() {
     if (els) return els;
+    // Получаем новые группы
     const neckGroup = document.getElementById('neckGroup');
     const chestGroup = document.getElementById('chestGroup');
     const pelvisGroup = document.getElementById('pelvisGroup');
     const headsLayer = document.getElementById('headsLayer');
+    
     if (!neckGroup || !chestGroup || !pelvisGroup || !headsLayer) return null;
 
     let grid = document.getElementById('torsoGridLayer');
@@ -42,19 +52,6 @@
     return node;
   }
 
-  function rotatePoint(x, y, cx, cy, angleDeg) {
-    if (angleDeg === 0) return { x, y };
-    const rad = (angleDeg * Math.PI) / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-    const dx = x - cx;
-    const dy = y - cy;
-    return {
-      x: cx + dx * cos - dy * sin,
-      y: cy + dx * sin + dy * cos
-    };
-  }
-
   function computeTorso(geo) {
     const headH = geo.headHeight;
     const cx = geo.centerX;
@@ -70,9 +67,12 @@
     const pelvisX0 = cx - pelvisW / 2;
     const rad = Math.min(pelvisW, pelvisH) / 2 * params.pelvisRounding;
 
-    return { headH, cx, chestY0, chestHeightPx, chestRx, cpTopX, cpBottomX,
-             pelvisW, pelvisH, pelvisY0, pelvisX0, rad,
-             chestTilt: params.chestTilt, pelvisTilt: params.pelvisTilt };
+    return { 
+      headH, cx, chestY0, chestHeightPx, chestRx, cpTopX, cpBottomX,
+      pelvisW, pelvisH, pelvisY0, pelvisX0, rad,
+      chestTilt: params.chestTilt,
+      pelvisTilt: params.pelvisTilt
+    };
   }
 
   function getChestTopCurvePoints(h) {
@@ -100,7 +100,7 @@
   }
 
   function findJawYOnSecondSegment(x, headGeo) {
-    if (!headGeo) return headGeo.l4;
+    if (!headGeo) return headGeo ? headGeo.l4 : 0;
     const ptAngle = headGeo.jaw.angleRight;
     const ptChin = headGeo.jaw.chinRight;
     const cx = headGeo.cx;
@@ -163,17 +163,18 @@
     const headGeo = window.Head && window.Head.lastGeometry;
     const neckHalfW = (h.headH * params.neckWidth) / 2;
 
-    // === ШЕЯ ===
+    // === ШЕЯ (Без наклона, или можно добавить свой параметр позже) ===
     if (headGeo) {
       const leftX = h.cx - neckHalfW;
       const rightX = h.cx + neckHalfW;
       const neckTopY = findJawYOnSecondSegment(leftX, headGeo);
       const neckBottomY = findChestYByX(leftX, h);
+      
       neckGroup.appendChild(svgEl('line', { x1: leftX, y1: neckTopY, x2: leftX, y2: neckBottomY, fill: 'none' }));
       neckGroup.appendChild(svgEl('line', { x1: rightX, y1: findJawYOnSecondSegment(rightX, headGeo), x2: rightX, y2: findChestYByX(rightX, h), fill: 'none' }));
     }
 
-    // === ГРУДЬ ===
+    // === ГРУДЬ (С наклоном) ===
     const chestCenterY = h.chestY0 + h.chestHeightPx / 2;
     if (h.chestTilt !== 0) {
       chestGroup.setAttribute('transform', `rotate(${h.chestTilt}, ${h.cx}, ${chestCenterY})`);
@@ -186,7 +187,7 @@
     const dChest = `M ${x0} ${y0} C ${x0 + cpTopX} ${y0}, ${x0 + rx} ${y0 + h.chestHeightPx * 0.3}, ${x0 + rx} ${yMid} C ${x0 + rx} ${yBot - h.chestHeightPx * 0.1}, ${x0 + cpBottomX} ${yBot}, ${x0} ${yBot} C ${x0 - cpBottomX} ${yBot}, ${x0 - rx} ${yBot - h.chestHeightPx * 0.1}, ${x0 - rx} ${yMid} C ${x0 - rx} ${y0 + h.chestHeightPx * 0.3}, ${x0 - cpTopX} ${y0}, ${x0} ${y0} Z`;
     chestGroup.appendChild(svgEl('path', { d: dChest.replace(/\s+/g, ' ').trim(), fill: 'none' }));
 
-    // === ТАЗ ===
+    // === ТАЗ (С наклоном) ===
     const pelvisCenterY = h.pelvisY0 + h.pelvisH / 2;
     if (h.pelvisTilt !== 0) {
       pelvisGroup.setAttribute('transform', `rotate(${h.pelvisTilt}, ${h.cx}, ${pelvisCenterY})`);
@@ -196,22 +197,24 @@
 
     pelvisGroup.appendChild(svgEl('rect', { x: h.pelvisX0, y: h.pelvisY0, width: h.pelvisW, height: h.pelvisH, rx: h.rad, ry: h.rad, fill: 'none' }));
 
-    // === ЛИНИИ ВНУТРИ ТАЗА ===
+    // Линии внутри таза
     const p2x = h.pelvisX0 + h.pelvisW * (2 / 5), p2y = h.pelvisY0 + h.pelvisH;
     const p3x = h.pelvisX0 + h.pelvisW * (3 / 5), p3y = h.pelvisY0 + h.pelvisH;
     const hitLeft = findPointInsidePelvis(p2x, p2y, h.pelvisX0, h.pelvisY0, h);
     pelvisGroup.appendChild(svgEl('line', { x1: p2x, y1: p2y, x2: hitLeft.x, y2: hitLeft.y, fill: 'none' }));
     const hitRight = findPointInsidePelvis(p3x, p3y, h.pelvisX0 + h.pelvisW, h.pelvisY0, h);
     pelvisGroup.appendChild(svgEl('line', { x1: p3x, y1: p3y, x2: hitRight.x, y2: hitRight.y, fill: 'none' }));
+    
     const tan40 = Math.tan(40 * Math.PI / 180);
     const dx2 = p2x - h.pelvisX0; let dy2 = dx2 * tan40;
     if (p2y - dy2 < h.pelvisY0) dy2 = p2y - h.pelvisY0;
     pelvisGroup.appendChild(svgEl('line', { x1: p2x, y1: p2y, x2: p2x - dy2 / tan40, y2: p2y - dy2, fill: 'none' }));
+    
     const dx3 = h.pelvisX0 + h.pelvisW - p3x; let dy3 = dx3 * tan40;
     if (p3y - dy3 < h.pelvisY0) dy3 = p3y - h.pelvisY0;
     pelvisGroup.appendChild(svgEl('line', { x1: p3x, y1: p3y, x2: p3x + dy3 / tan40, y2: p3y - dy3, fill: 'none' }));
 
-    // === ПУПОК ===
+    // Пупок
     pelvisGroup.appendChild(svgEl('line', { x1: h.cx, y1: h.pelvisY0 + h.pelvisH * 0.1, x2: h.cx, y2: h.pelvisY0 + h.pelvisH * 0.25, fill: 'none' }));
   }
 
