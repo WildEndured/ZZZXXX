@@ -1,4 +1,4 @@
-/* js/head.js — Точка 2 (Рабочая версия) + Экспорт lastGeometry + Наклон */
+/* js/head.js — Этап 3: Анфас + Профиль + Интерполяция */
 
 (function () {
   'use strict';
@@ -15,7 +15,7 @@
   const MIN_GAP_L4_L5 = 0.05;
 
   const params = {
-    tilt: 0, // НОВЫЙ ПАРАМЕТР
+    tilt: 0,
     topShift: 0,
     bottomShift: 0,
     widthMul: 1.0,
@@ -59,13 +59,16 @@
     return v < lo ? lo : v > hi ? hi : v;
   }
 
-  function computeHead(geo) {
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function computeHeadFrontal(geo) {
     const headH = geo.headHeight;
     const topY = geo.topY;
     const cx = geo.centerX;
     const bottomY = topY + headH;
 
-    // L0 / L3
     let l0 = topY + L0_BASE * headH + params.topShift * headH;
     let l3 = topY + L3_BASE * headH + params.bottomShift * headH;
     if (l3 - l0 < MIN_GAP_L0_L3 * headH) {
@@ -78,7 +81,6 @@
     const ry = ((l3 - l0) / 2) * params.radiusMul;
     const rx = ry * params.widthMul;
 
-    // L4
     let l4 = topY + L4_BASE * headH + params.chinHeightShift * headH;
     const l4Min = l3 + MIN_GAP_L3_L4 * headH;
     const l4Max = bottomY - MIN_GAP_L4_L5 * headH;
@@ -95,7 +97,6 @@
     const chinLeftX = cx - chinHalf;
     const chinRightX = cx + chinHalf;
 
-    // --- ЧЕЛЮСТЬ ---
     const attachRatio = clamp(params.jawAttach, -0.98, 0.98);
     const baseTheta = Math.asin(attachRatio);
     const angleDX = params.jawAngleWidth * rx;
@@ -133,8 +134,122 @@
         chinRight: right.chin,
         chinLeft: left.chin,
       },
-      tilt: params.tilt, // Передаем наклон дальше
     };
+  }
+
+  function computeHeadProfile(geo) {
+    const headH = geo.headHeight;
+    const topY = geo.topY;
+    const cx = geo.centerX;
+    const bottomY = topY + headH;
+
+    let l0 = topY + L0_BASE * headH + params.topShift * headH;
+    let l3 = topY + L3_BASE * headH + params.bottomShift * headH;
+    if (l3 - l0 < MIN_GAP_L0_L3 * headH) {
+      const mid = (l0 + l3) / 2;
+      l0 = mid - (MIN_GAP_L0_L3 * headH) / 2;
+      l3 = mid + (MIN_GAP_L0_L3 * headH) / 2;
+    }
+
+    const cy = (l0 + l3) / 2;
+    const ry = ((l3 - l0) / 2) * params.radiusMul;
+    const rx = ry * 0.6; // В профиль голова уже
+
+    let l4 = topY + L4_BASE * headH + params.chinHeightShift * headH;
+    const l4Min = l3 + MIN_GAP_L3_L4 * headH;
+    const l4Max = bottomY - MIN_GAP_L4_L5 * headH;
+    if (l4 < l4Min) l4 = l4Min;
+    if (l4 > l4Max) l4 = l4Max;
+    if (l4Min > l4Max) {
+      l4 = Math.max(l4Min, (l3 + bottomY) / 2);
+    }
+
+    // В профиль нос выступает вперёд
+    const noseX = cx + rx * 1.3;
+    const noseY = cy - ry * 0.2;
+    
+    // Подбородок смещён назад
+    const chinX = cx - rx * 0.3;
+    const chinY = l4;
+
+    // Затылок
+    const backHeadX = cx - rx * 0.8;
+    const backHeadY = cy;
+
+    return {
+      headH, topY, bottomY, cx,
+      l0, l3, l4,
+      cy, rx, ry,
+      chinY: l4,
+      chinLeftX: chinX,
+      chinRightX: chinX,
+      jaw: {
+        attachRight: { x: noseX, y: noseY },
+        attachLeft: { x: backHeadX, y: backHeadY },
+        angleRight: { x: noseX, y: noseY + ry * 0.3 },
+        angleLeft: { x: backHeadX, y: backHeadY + ry * 0.5 },
+        chinRight: { x: chinX, y: chinY },
+        chinLeft: { x: chinX, y: chinY },
+      },
+      profile: true,
+      noseX, noseY,
+      backHeadX, backHeadY,
+    };
+  }
+
+  function interpolateHead(frontal, profile, t) {
+    if (t === 0) return frontal;
+    if (t === 1) return profile;
+
+    return {
+      headH: frontal.headH,
+      topY: frontal.topY,
+      bottomY: frontal.bottomY,
+      cx: frontal.cx,
+      l0: frontal.l0,
+      l3: frontal.l3,
+      l4: frontal.l4,
+      cy: lerp(frontal.cy, profile.cy, t),
+      rx: lerp(frontal.rx, profile.rx, t),
+      ry: lerp(frontal.ry, profile.ry, t),
+      chinY: lerp(frontal.chinY, profile.chinY, t),
+      chinLeftX: lerp(frontal.chinLeftX, profile.chinLeftX, t),
+      chinRightX: lerp(frontal.chinRightX, profile.chinRightX, t),
+      jaw: {
+        attachRight: {
+          x: lerp(frontal.jaw.attachRight.x, profile.jaw.attachRight.x, t),
+          y: lerp(frontal.jaw.attachRight.y, profile.jaw.attachRight.y, t),
+        },
+        attachLeft: {
+          x: lerp(frontal.jaw.attachLeft.x, profile.jaw.attachLeft.x, t),
+          y: lerp(frontal.jaw.attachLeft.y, profile.jaw.attachLeft.y, t),
+        },
+        angleRight: {
+          x: lerp(frontal.jaw.angleRight.x, profile.jaw.angleRight.x, t),
+          y: lerp(frontal.jaw.angleRight.y, profile.jaw.angleRight.y, t),
+        },
+        angleLeft: {
+          x: lerp(frontal.jaw.angleLeft.x, profile.jaw.angleLeft.x, t),
+          y: lerp(frontal.jaw.angleLeft.y, profile.jaw.angleLeft.y, t),
+        },
+        chinRight: {
+          x: lerp(frontal.jaw.chinRight.x, profile.jaw.chinRight.x, t),
+          y: lerp(frontal.jaw.chinRight.y, profile.jaw.chinRight.y, t),
+        },
+        chinLeft: {
+          x: lerp(frontal.jaw.chinLeft.x, profile.jaw.chinLeft.x, t),
+          y: lerp(frontal.jaw.chinLeft.y, profile.jaw.chinLeft.y, t),
+        },
+      },
+      tilt: params.tilt,
+    };
+  }
+
+  function computeHead(geo) {
+    const profile = geo.profile || 0;
+    const frontal = computeHeadFrontal(geo);
+    const profileView = computeHeadProfile(geo);
+    return interpolateHead(frontal, profileView, profile);
   }
 
   function drawGrid(h) {
@@ -182,28 +297,57 @@
     const { headGroup } = els;
     clear(headGroup);
 
-    // Применяем трансформацию поворота к всей группе головы
     if (h.tilt !== 0) {
       headGroup.setAttribute('transform', `rotate(${h.tilt}, ${h.cx}, ${h.cy})`);
     } else {
       headGroup.removeAttribute('transform');
     }
 
-    headGroup.appendChild(svgEl('ellipse', {
-      cx: h.cx, cy: h.cy, rx: h.rx, ry: h.ry, fill: 'none',
-    }));
-    headGroup.appendChild(svgEl('line', {
-      x1: h.chinLeftX, y1: h.chinY, x2: h.chinRightX, y2: h.chinY, fill: 'none',
-    }));
-    const r = h.jaw;
-    headGroup.appendChild(svgEl('polyline', {
-      points: `${r.attachRight.x},${r.attachRight.y} ${r.angleRight.x},${r.angleRight.y} ${r.chinRight.x},${r.chinRight.y}`,
-      fill: 'none',
-    }));
-    headGroup.appendChild(svgEl('polyline', {
-      points: `${r.attachLeft.x},${r.attachLeft.y} ${r.angleLeft.x},${r.angleLeft.y} ${r.chinLeft.x},${r.chinLeft.y}`,
-      fill: 'none',
-    }));
+    // Если это полный профиль, рисуем упрощённый контур
+    if (h.profile && (geo.profile || 0) === 1) {
+      // Профиль: овал + нос + подбородок
+      headGroup.appendChild(svgEl('ellipse', {
+        cx: h.cx, cy: h.cy, rx: h.rx, ry: h.ry, fill: 'none',
+      }));
+      
+      // Нос
+      headGroup.appendChild(svgEl('line', {
+        x1: h.noseX, y1: h.noseY,
+        x2: h.jaw.angleRight.x, y2: h.jaw.angleRight.y,
+        fill: 'none',
+      }));
+      
+      // Подбородок
+      headGroup.appendChild(svgEl('line', {
+        x1: h.jaw.angleRight.x, y1: h.jaw.angleRight.y,
+        x2: h.jaw.chinRight.x, y2: h.jaw.chinRight.y,
+        fill: 'none',
+      }));
+      
+      // Затылок
+      headGroup.appendChild(svgEl('line', {
+        x1: h.backHeadX, y1: h.backHeadY,
+        x2: h.jaw.chinLeft.x, y2: h.jaw.chinLeft.y,
+        fill: 'none',
+      }));
+    } else {
+      // Анфас или интерполяция
+      headGroup.appendChild(svgEl('ellipse', {
+        cx: h.cx, cy: h.cy, rx: h.rx, ry: h.ry, fill: 'none',
+      }));
+      headGroup.appendChild(svgEl('line', {
+        x1: h.chinLeftX, y1: h.chinY, x2: h.chinRightX, y2: h.chinY, fill: 'none',
+      }));
+      const r = h.jaw;
+      headGroup.appendChild(svgEl('polyline', {
+        points: `${r.attachRight.x},${r.attachRight.y} ${r.angleRight.x},${r.angleRight.y} ${r.chinRight.x},${r.chinRight.y}`,
+        fill: 'none',
+      }));
+      headGroup.appendChild(svgEl('polyline', {
+        points: `${r.attachLeft.x},${r.attachLeft.y} ${r.angleLeft.x},${r.angleLeft.y} ${r.chinLeft.x},${r.chinLeft.y}`,
+        fill: 'none',
+      }));
+    }
   }
 
   function update(geo) {
