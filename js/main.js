@@ -8,6 +8,7 @@
   const state = {
     heads: 5,
     margin: 0,
+    profile: 0, // НОВЫЙ ПАРАМЕТР: 0 = анфас, 1 = профиль
     underlay: { src: null, opacity: 0.5, scale: 1.0, naturalWidth: 0, naturalHeight: 0 },
   };
 
@@ -19,6 +20,7 @@
 
     headsRange: $('headsRange'), headsVal: $('headsVal'),
     marginRange: $('marginRange'), marginVal: $('marginVal'),
+    viewProfile: $('viewProfile'), viewProfileVal: $('viewProfileVal'),
 
     // Голова
     headTilt: $('headTilt'), headTiltVal: $('headTiltVal'),
@@ -119,19 +121,17 @@
 
   window.dom = dom;
 
-  // --- Диагностика ---
-  ['exportSvg', 'exportPng', 'presetName', 'savePreset', 'presetList'].forEach((id) => {
-    if (!document.getElementById(id)) console.error('[main.js] Не найден #' + id);
-  });
-
   function computeGeometry() {
     const marginPx = Math.round((state.margin / 100) * CANVAS);
     const usableTop = marginPx;
     const usableBottom = CANVAS - marginPx;
     const usableHeight = usableBottom - usableTop;
     const headHeight = usableHeight / state.heads;
-    return { canvas: CANVAS, dpi: DPI, marginPx, usableTop, usableBottom, usableHeight, headHeight,
-             heads: state.heads, centerX: CANVAS / 2, topY: usableTop };
+    return { 
+      canvas: CANVAS, dpi: DPI, marginPx, usableTop, usableBottom, usableHeight, headHeight,
+      heads: state.heads, centerX: CANVAS / 2, topY: usableTop,
+      profile: state.profile // Передаём параметр ракурса
+    };
   }
 
   function renderHeadsGrid(geo) {
@@ -169,6 +169,15 @@
     if (window.Editor) window.Editor.drawEditor();
     dom.headsVal.textContent = state.heads;
     dom.marginVal.textContent = state.margin;
+    
+    // Обновляем текст ракурса
+    if (state.profile === 0) {
+      dom.viewProfileVal.textContent = 'Анфас';
+    } else if (state.profile === 1) {
+      dom.viewProfileVal.textContent = 'Профиль';
+    } else {
+      dom.viewProfileVal.textContent = Math.round(state.profile * 100) + '%';
+    }
   };
 
   function renderUnderlay(geo) {
@@ -196,6 +205,12 @@
 
   dom.headsRange.addEventListener('input', (e) => { state.heads = parseFloat(e.target.value); window.applyState(); });
   dom.marginRange.addEventListener('input', (e) => { state.margin = parseInt(e.target.value, 10); window.applyState(); });
+  
+  // НОВЫЙ ОБРАБОТЧИК: Ракурс
+  dom.viewProfile.addEventListener('input', (e) => { 
+    state.profile = parseFloat(e.target.value); 
+    window.applyState(); 
+  });
 
   dom.underlayFile.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
@@ -234,7 +249,7 @@
 
   function snapshotState() {
     return {
-      heads: state.heads, margin: state.margin,
+      heads: state.heads, margin: state.margin, profile: state.profile,
       head: window.Head ? window.Head.getParams() : null,
       torso: window.Torso ? window.Torso.getParams() : null,
       arm: window.Arm ? window.Arm.getParams() : null,
@@ -246,6 +261,7 @@
     if (!snap) return;
     if (typeof snap.heads === 'number') { state.heads = snap.heads; dom.headsRange.value = snap.heads; }
     if (typeof snap.margin === 'number') { state.margin = snap.margin; dom.marginRange.value = snap.margin; }
+    if (typeof snap.profile === 'number') { state.profile = snap.profile; dom.viewProfile.value = snap.profile; }
     if (window.Head) { if (snap.head && typeof snap.head === 'object') { window.Head.resetParams(); window.Head.setParams(snap.head); } else { window.Head.resetParams(); } window.HeadBindings.sync(); }
     if (window.Torso) { if (snap.torso && typeof snap.torso === 'object') { window.Torso.resetParams(); window.Torso.setParams(snap.torso); } else { window.Torso.resetParams(); } window.TorsoBindings.sync(); }
     if (window.Arm) { if (snap.arm && typeof snap.arm === 'object') { window.Arm.resetParams(); window.Arm.setParams(snap.arm); } else { window.Arm.resetParams(); } window.ArmBindings.sync(); }
@@ -325,6 +341,7 @@
   function init() {
     dom.headsRange.value = state.heads;
     dom.marginRange.value = state.margin;
+    dom.viewProfile.value = state.profile;
     dom.opacityRange.value = Math.round(state.underlay.opacity * 100);
     dom.opacityVal.textContent = Math.round(state.underlay.opacity * 100);
     dom.scaleRange.value = Math.round(state.underlay.scale * 100);
