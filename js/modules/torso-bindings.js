@@ -1,4 +1,4 @@
-/* js/modules/torso-bindings.js — UI-биндинги торса и трапеций */
+/* js/modules/torso-bindings.js — UI-биндинги торса и трапеций + Наклоны */
 
 (function () {
   'use strict';
@@ -24,6 +24,8 @@
     const p = window.Torso.getParams();
     const d = window.dom;
 
+    d.torsoChestTilt.value = p.chestTilt;         d.torsoChestTiltVal.textContent = Math.round(p.chestTilt);
+    d.torsoPelvisTilt.value = p.pelvisTilt;       d.torsoPelvisTiltVal.textContent = Math.round(p.pelvisTilt);
     d.torsoNeckWidth.value = p.neckWidth;              d.torsoNeckWidthVal.textContent = Math.round(p.neckWidth * 100);
     d.torsoChestWidth.value = p.chestWidth;            d.torsoChestWidthVal.textContent = Math.round(p.chestWidth * 100);
     d.torsoChestHeightCorr.value = p.chestHeightCorr;  d.torsoChestHeightCorrVal.textContent = fmtSignedPercent(p.chestHeightCorr);
@@ -41,6 +43,8 @@
 
   function init() {
     const d = window.dom;
+    bind(d.torsoChestTilt, d.torsoChestTiltVal, 'chestTilt', (v) => Math.round(v));
+    bind(d.torsoPelvisTilt, d.torsoPelvisTiltVal, 'pelvisTilt', (v) => Math.round(v));
     bind(d.torsoNeckWidth, d.torsoNeckWidthVal, 'neckWidth', (v) => Math.round(v * 100));
     bind(d.torsoChestWidth, d.torsoChestWidthVal, 'chestWidth', (v) => Math.round(v * 100));
     bind(d.torsoChestHeightCorr, d.torsoChestHeightCorrVal, 'chestHeightCorr', fmtSignedPercent);
