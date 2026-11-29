@@ -1,4 +1,4 @@
-/* js/modules/head-bindings.js — UI-биндинги головы */
+/* js/modules/head-bindings.js — UI-биндинги головы + Наклон */
 
 (function () {
   'use strict';
@@ -24,6 +24,7 @@
     const p = window.Head.getParams();
     const d = window.dom;
 
+    d.headTilt.value = p.tilt;                  d.headTiltVal.textContent = Math.round(p.tilt);
     d.headTopShift.value = p.topShift;            d.headTopShiftVal.textContent = fmtSignedPercent(p.topShift);
     d.headBottomShift.value = p.bottomShift;      d.headBottomShiftVal.textContent = fmtSignedPercent(p.bottomShift);
     d.headWidthMul.value = p.widthMul;            d.headWidthMulVal.textContent = Math.round(p.widthMul * 100);
@@ -37,6 +38,7 @@
 
   function init() {
     const d = window.dom;
+    bind(d.headTilt, d.headTiltVal, 'tilt', (v) => Math.round(v));
     bind(d.headTopShift, d.headTopShiftVal, 'topShift', fmtSignedPercent);
     bind(d.headBottomShift, d.headBottomShiftVal, 'bottomShift', fmtSignedPercent);
     bind(d.headWidthMul, d.headWidthMulVal, 'widthMul', (v) => Math.round(v * 100));
