@@ -24,6 +24,7 @@
     const p = window.Torso.getParams();
     const d = window.dom;
 
+    // Обновляем значения слайдеров
     d.torsoChestTilt.value = p.chestTilt;         d.torsoChestTiltVal.textContent = Math.round(p.chestTilt);
     d.torsoPelvisTilt.value = p.pelvisTilt;       d.torsoPelvisTiltVal.textContent = Math.round(p.pelvisTilt);
     d.torsoNeckWidth.value = p.neckWidth;              d.torsoNeckWidthVal.textContent = Math.round(p.neckWidth * 100);
