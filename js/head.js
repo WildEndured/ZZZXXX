@@ -1,4 +1,4 @@
-/* js/head.js — Точка 2 (Рабочая версия) + Экспорт lastGeometry */
+/* js/head.js — Точка 2 (Рабочая версия) + Экспорт lastGeometry + Наклон */
 
 (function () {
   'use strict';
@@ -15,6 +15,7 @@
   const MIN_GAP_L4_L5 = 0.05;
 
   const params = {
+    tilt: 0,
     topShift: 0,
     bottomShift: 0,
     widthMul: 1.0,
@@ -64,6 +65,19 @@
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function rotatePoint(x, y, cx, cy, angleDeg) {
+    if (angleDeg === 0) return { x, y };
+    const rad = (angleDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const dx = x - cx;
+    const dy = y - cy;
+    return {
+      x: cx + dx * cos - dy * sin,
+      y: cy + dx * sin + dy * cos
+    };
   }
 
   function computeHead(geo) {
@@ -131,6 +145,18 @@
     const right = getJawSide(1);
     const left = getJawSide(-1);
 
+    // --- ПРИМЕНЯЕМ НАКЛОН ---
+    const tilt = params.tilt;
+    if (tilt !== 0) {
+      right.attach = rotatePoint(right.attach.x, right.attach.y, cx, cy, tilt);
+      right.angle = rotatePoint(right.angle.x, right.angle.y, cx, cy, tilt);
+      right.chin = rotatePoint(right.chin.x, right.chin.y, cx, cy, tilt);
+      
+      left.attach = rotatePoint(left.attach.x, left.attach.y, cx, cy, tilt);
+      left.angle = rotatePoint(left.angle.x, left.angle.y, cx, cy, tilt);
+      left.chin = rotatePoint(left.chin.x, left.chin.y, cx, cy, tilt);
+    }
+
     return {
       headH, topY, bottomY, cx,
       l0, l3, l4,
@@ -145,6 +171,7 @@
         chinRight: right.chin,
         chinLeft: left.chin,
       },
+      tilt: tilt,
     };
   }
 
@@ -206,6 +233,13 @@
   function drawHead(h) {
     const { headGroup } = els;
     clear(headGroup);
+
+    // Применяем поворот через transform
+    if (h.tilt !== 0) {
+      headGroup.setAttribute('transform', `rotate(${h.tilt}, ${h.cx}, ${h.cy})`);
+    } else {
+      headGroup.removeAttribute('transform');
+    }
 
     headGroup.appendChild(svgEl('ellipse', {
       cx: h.cx, cy: h.cy, rx: h.rx, ry: h.ry, fill: 'none',
