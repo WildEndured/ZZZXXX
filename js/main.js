@@ -116,6 +116,11 @@
 
   window.dom = dom;
 
+  // --- Диагностика ---
+  ['exportSvg', 'exportPng', 'presetName', 'savePreset', 'presetList'].forEach((id) => {
+    if (!document.getElementById(id)) console.error('[main.js] Не найден #' + id);
+  });
+
   function computeGeometry() {
     const marginPx = Math.round((state.margin / 100) * CANVAS);
     const usableTop = marginPx;
@@ -153,7 +158,7 @@
     if (window.Leg) window.Leg.update(geo);
   }
 
-  window.applyState = function() {
+  window.applyState = function () {
     const geo = computeGeometry();
     renderHeadsGrid(geo);
     syncFigureModules(geo);
@@ -272,26 +277,42 @@
     const g = clone.querySelector('#gridRect'); if (g) g.remove();
     const h = clone.querySelector('#headsLayer'); if (h) h.remove();
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('width', String(CANVAS)); clone.setAttribute('height', String(CANVAS)); clone.setAttribute('viewBox', `0 0 ${CANVAS} ${CANVAS}`);
+    clone.setAttribute('width', String(CANVAS));
+    clone.setAttribute('height', String(CANVAS));
+    clone.setAttribute('viewBox', `0 0 ${CANVAS} ${CANVAS}`);
     return clone;
   }
 
-  function serializeSvg(svgEl) { return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svgEl); }
-  function downloadBlob(blob, filename) {
-    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  function serializeSvg(svgEl) {
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svgEl);
   }
 
-  dom.exportSvg.addEventListener('click', () => { const xml = serializeSvg(buildExportSvg()); downloadBlob(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }), 'figure.svg'); });
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  dom.exportSvg.addEventListener('click', () => {
+    const xml = serializeSvg(buildExportSvg());
+    downloadBlob(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }), 'figure.svg');
+  });
+
   dom.exportPng.addEventListener('click', () => {
     const xml = serializeSvg(buildExportSvg());
     const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
     const svgUrl = URL.createObjectURL(svgBlob);
     const img = new Image();
     img.onload = () => {
-      const canvas = document.createElement('canvas'); canvas.width = CANVAS; canvas.height = CANVAS;
-      const ctx = canvas.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, CANVAS, CANVAS);
-      ctx.drawImage(img, 0, 0, CANVAS, CANVAS); URL.revokeObjectURL(svgUrl);
+      const canvas = document.createElement('canvas');
+      canvas.width = CANVAS; canvas.height = CANVAS;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, CANVAS, CANVAS);
+      ctx.drawImage(img, 0, 0, CANVAS, CANVAS);
+      URL.revokeObjectURL(svgUrl);
       canvas.toBlob((blob) => { if (blob) downloadBlob(blob, 'figure.png'); }, 'image/png');
     };
     img.onerror = () => { URL.revokeObjectURL(svgUrl); alert('Не удалось экспортировать PNG'); };
@@ -301,18 +322,20 @@
   function init() {
     dom.headsRange.value = state.heads;
     dom.marginRange.value = state.margin;
-    dom.opacityRange.value = Math.round(state.underlay.opacity * 100); dom.opacityVal.textContent = Math.round(state.underlay.opacity * 100);
-    dom.scaleRange.value = Math.round(state.underlay.scale * 100); dom.scaleVal.textContent = Math.round(state.underlay.scale * 100);
+    dom.opacityRange.value = Math.round(state.underlay.opacity * 100);
+    dom.opacityVal.textContent = Math.round(state.underlay.opacity * 100);
+    dom.scaleRange.value = Math.round(state.underlay.scale * 100);
+    dom.scaleVal.textContent = Math.round(state.underlay.scale * 100);
 
-    window.HeadBindings.init();
-    window.TorsoBindings.init();
-    window.ArmBindings.init();
-    window.LegBindings.init();
+    if (window.HeadBindings) window.HeadBindings.init();
+    if (window.TorsoBindings) window.TorsoBindings.init();
+    if (window.ArmBindings) window.ArmBindings.init();
+    if (window.LegBindings) window.LegBindings.init();
 
-    window.HeadBindings.sync();
-    window.TorsoBindings.sync();
-    window.ArmBindings.sync();
-    window.LegBindings.sync();
+    if (window.HeadBindings) window.HeadBindings.sync();
+    if (window.TorsoBindings) window.TorsoBindings.sync();
+    if (window.ArmBindings) window.ArmBindings.sync();
+    if (window.LegBindings) window.LegBindings.sync();
 
     renderPresets();
     window.applyState();
