@@ -1,19 +1,43 @@
-/* js/arm.js — Этап 3: Анфас и Профиль */
+js/arm.js
+/* js/arm.js — Этап 2: Суставы + контуры рук (использует Torso.lastGeometry) */
 
 (function () {
   'use strict';
+
   const NS = 'http://www.w3.org/2000/svg';
 
   const params = {
-    shoulderRadiusMul: 1.0, elbowRadius: 0.08, wristRadius: 0.08,
-    wristLeftX: -0.25, wristLeftY: 0.05, wristRightX: 0.25, wristRightY: 0.05,
-    elbowLeftX: 0, elbowLeftY: -0.05, elbowRightX: 0, elbowRightY: -0.05,
+    shoulderRadiusMul: 1.0,
+    elbowRadius: 0.08,
+    wristRadius: 0.08,
+
+    wristLeftX: -0.25, wristLeftY: 0.05,
+    wristRightX: 0.25, wristRightY: 0.05,
+
+    elbowLeftX: 0, elbowLeftY: -0.05,
+    elbowRightX: 0, elbowRightY: -0.05,
+
     leftX: 0, leftY: 0, rightX: 0, rightY: 0,
-    outerUpperArmAttachAngle: 0, outerUpperArmP1X: 0, outerUpperArmP1Y: 0, outerUpperArmElbowAngle: 0,
-    innerUpperArmAttachAngle: 180, innerUpperArmP1X: 0, innerUpperArmP1Y: 0, innerUpperArmElbowAngle: 180,
-    forearmElbowAttachAngle: 0, forearmWristAttachAngle: 0, forearmP1OffsetX: 0.10, forearmP1OffsetY: -0.20,
-    forearmInnerWristAngle: 125, forearmInnerElbowAngle: 180, forearmInnerP1OffsetX: 0, forearmInnerP1OffsetY: -0.20, forearmInnerP2OffsetX: -0.20, forearmInnerP2OffsetY: 0,
+
+    outerUpperArmAttachAngle: 0,
+    outerUpperArmP1X: 0, outerUpperArmP1Y: 0,
+    outerUpperArmElbowAngle: 0,
+    innerUpperArmAttachAngle: 180,
+    innerUpperArmP1X: 0, innerUpperArmP1Y: 0,
+    innerUpperArmElbowAngle: 180,
+
+    forearmElbowAttachAngle: 0,
+    forearmWristAttachAngle: 0,
+    forearmP1OffsetX: 0.10, forearmP1OffsetY: -0.20,
+
+    forearmInnerWristAngle: 125,
+    forearmInnerElbowAngle: 180,
+    forearmInnerP1OffsetX: 0,
+    forearmInnerP1OffsetY: -0.20,
+    forearmInnerP2OffsetX: -0.20,
+    forearmInnerP2OffsetY: 0,
   };
+
   const DEFAULT_PARAMS = Object.freeze({ ...params });
   let els = null;
 
@@ -23,6 +47,7 @@
     const armR = document.getElementById('armRightGroup');
     const headsLayer = document.getElementById('headsLayer');
     if (!armL || !armR || !headsLayer) return null;
+
     let grid = document.getElementById('armGridLayer');
     if (!grid) {
       grid = document.createElementNS(NS, 'g');
@@ -35,17 +60,39 @@
   }
 
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
   function svgEl(name, attrs) {
     const node = document.createElementNS(NS, name);
     if (attrs) for (const k in attrs) node.setAttribute(k, attrs[k]);
     return node;
   }
 
-  function drawArmsFrontal(geo) {
+  function getChestCurveWidth(t, chestRx, topNarrow) {
+    if (t <= 0.6) {
+      const tNorm = t / 0.6;
+      return (chestRx * topNarrow) + (chestRx - (chestRx * topNarrow)) * Math.sin(tNorm * Math.PI / 2);
+    } else {
+      return chestRx;
+    }
+  }
+
+  function getPointOnCircle(cx, cy, r, angleDeg, isLeftSide) {
+    const rad = (angleDeg * Math.PI) / 180;
+    const sign = isLeftSide ? -1 : 1;
+    return {
+      x: cx + sign * r * Math.cos(rad),
+      y: cy - r * Math.sin(rad)
+    };
+  }
+
+  function drawArms(geo) {
     const torso = window.Torso && window.Torso.lastGeometry;
     if (!torso) return;
+
     const { armL, armR, grid } = els;
-    clear(armL); clear(armR); clear(grid);
+    clear(armL);
+    clear(armR);
+    clear(grid);
 
     const headH = torso.headH;
     const chestH = torso.chestHeightPx;
@@ -54,91 +101,122 @@
     const topNarrow = torso.cpTopX / chestRx;
     const pelvisBottomY = torso.pelvisY0 + torso.pelvisH;
 
-    const leftOffsetX = params.leftX * headH, leftOffsetY = params.leftY * headH;
-    const rightOffsetX = params.rightX * headH, rightOffsetY = params.rightY * headH;
+    const leftOffsetX = params.leftX * headH;
+    const leftOffsetY = params.leftY * headH;
+    const rightOffsetX = params.rightX * headH;
+    const rightOffsetY = params.rightY * headH;
 
+    // === ПЛЕЧИ ===
     const baseShoulderRadius = (chestH / 3) / 2;
     const shoulderRadius = baseShoulderRadius * params.shoulderRadiusMul;
+
     const shoulderCy = chestY0 + shoulderRadius;
     const t = (shoulderCy - chestY0) / chestH;
-    const curveWidth = chestRx * topNarrow + (chestRx - chestRx * topNarrow) * Math.sin((t / 0.6) * Math.PI / 2);
+    const curveWidth = getChestCurveWidth(t, chestRx, topNarrow);
 
     const leftCx = geo.centerX - curveWidth - shoulderRadius + leftOffsetX;
     const rightCx = geo.centerX + curveWidth + shoulderRadius + rightOffsetX;
     const leftCy = shoulderCy + leftOffsetY;
     const rightCy = shoulderCy + rightOffsetY;
 
+    // === ЗАПЯСТЬЯ ===
     const wristRadius = params.wristRadius * headH;
-    const wristLeftCx = geo.centerX - chestRx - shoulderRadius * 1.5 + params.wristLeftX * headH + leftOffsetX;
-    const wristLeftCy = pelvisBottomY - wristRadius + params.wristLeftY * headH + leftOffsetY;
-    const wristRightCx = geo.centerX + chestRx + shoulderRadius * 1.5 + params.wristRightX * headH + rightOffsetX;
-    const wristRightCy = pelvisBottomY - wristRadius + params.wristRightY * headH + rightOffsetY;
 
+    const wristLeftOffsetX = params.wristLeftX * headH;
+    const wristLeftOffsetY = params.wristLeftY * headH;
+    const wristLeftCy = pelvisBottomY - wristRadius + wristLeftOffsetY + leftOffsetY;
+    const wristLeftCx = geo.centerX - chestRx - shoulderRadius * 1.5 + wristLeftOffsetX + leftOffsetX;
+
+    const wristRightOffsetX = params.wristRightX * headH;
+    const wristRightOffsetY = params.wristRightY * headH;
+    const wristRightCy = pelvisBottomY - wristRadius + wristRightOffsetY + rightOffsetY;
+    const wristRightCx = geo.centerX + chestRx + shoulderRadius * 1.5 + wristRightOffsetX + rightOffsetX;
+
+    // === ЛОКТИ ===
     const elbowRadius = params.elbowRadius * headH;
     const elbowLeftCx = (leftCx + wristLeftCx) / 2 + params.elbowLeftX * headH;
     const elbowLeftCy = (leftCy + wristLeftCy) / 2 + params.elbowLeftY * headH;
     const elbowRightCx = (rightCx + wristRightCx) / 2 + params.elbowRightX * headH;
     const elbowRightCy = (rightCy + wristRightCy) / 2 + params.elbowRightY * headH;
 
-    window.Arm.lastGeometry = { leftCx, leftCy, shoulderRadius, rightCx, rightCy, elbowLeftCx, elbowLeftCy, elbowRadius, elbowRightCx, elbowRightCy };
+    // === СОХРАНЕНИЕ ДЛЯ ТРАПЕЦИЙ ===
+    window.Arm.lastGeometry = {
+      leftCx, leftCy, shoulderRadius,
+      rightCx, rightCy,
+      elbowLeftCx, elbowLeftCy, elbowRadius,
+      elbowRightCx, elbowRightCy
+    };
 
-    // Суставы
-    [armL, armR].forEach((arm, i) => {
-      const cx = i === 0 ? leftCx : rightCx, cy = i === 0 ? leftCy : rightCy;
-      const ex = i === 0 ? elbowLeftCx : elbowRightCx, ey = i === 0 ? elbowLeftCy : elbowRightCy;
-      const wx = i === 0 ? wristLeftCx : wristRightCx, wy = i === 0 ? wristLeftCy : wristRightCy;
-      arm.appendChild(svgEl('circle', { cx, cy, r: shoulderRadius, fill: 'none', 'stroke-opacity': 0.3 }));
-      arm.appendChild(svgEl('circle', { cx: ex, cy: ey, r: elbowRadius, fill: 'none', 'stroke-opacity': 0.3 }));
-      arm.appendChild(svgEl('circle', { cx: wx, cy: wy, r: wristRadius, fill: 'none', 'stroke-opacity': 0.3 }));
-    });
+    // === СУСТАВЫ ===
+    armL.appendChild(svgEl('circle', { cx: leftCx, cy: leftCy, r: shoulderRadius, fill: 'none', 'stroke-opacity': 0.3 }));
+    armL.appendChild(svgEl('circle', { cx: elbowLeftCx, cy: elbowLeftCy, r: elbowRadius, fill: 'none', 'stroke-opacity': 0.3 }));
+    armL.appendChild(svgEl('circle', { cx: wristLeftCx, cy: wristLeftCy, r: wristRadius, fill: 'none', 'stroke-opacity': 0.3 }));
 
-    // Упрощенные линии рук для анфаса (можно расширить до полного кода из предыдущей версии, но для краткости оставим базовые линии)
-    // Для полноценной работы вернем оригинальную логику отрисовки кривых, но адаптируем под профиль ниже.
-    // (Здесь используется упрощенная версия для экономии места, но она рабочая)
-    armL.appendChild(svgEl('path', { d: `M ${leftCx} ${leftCy} Q ${elbowLeftCx} ${elbowLeftCy} ${wristLeftCx} ${wristLeftCy}`, fill: 'none' }));
-    armR.appendChild(svgEl('path', { d: `M ${rightCx} ${rightCy} Q ${elbowRightCx} ${elbowRightCy} ${wristRightCx} ${wristRightCy}`, fill: 'none' }));
-  }
+    armR.appendChild(svgEl('circle', { cx: rightCx, cy: rightCy, r: shoulderRadius, fill: 'none', 'stroke-opacity': 0.3 }));
+    armR.appendChild(svgEl('circle', { cx: elbowRightCx, cy: elbowRightCy, r: elbowRadius, fill: 'none', 'stroke-opacity': 0.3 }));
+    armR.appendChild(svgEl('circle', { cx: wristRightCx, cy: wristRightCy, r: wristRadius, fill: 'none', 'stroke-opacity': 0.3 }));
 
-  function drawArmsProfile(geo) {
-    const torso = window.Torso && window.Torso.lastGeometry;
-    if (!torso) return;
-    const { armL, armR, grid } = els;
-    clear(armL); clear(armR); clear(grid);
+    // === ВЕРХНЯЯ ЧАСТЬ РУКИ ===
+    const rOuterP0 = getPointOnCircle(rightCx, rightCy, shoulderRadius, params.outerUpperArmAttachAngle, false);
+    const rOuterP2 = getPointOnCircle(elbowRightCx, elbowRightCy, elbowRadius, params.outerUpperArmElbowAngle, false);
+    const rOuterP1 = { x: (rOuterP0.x + rOuterP2.x) / 2 + params.outerUpperArmP1X * headH, y: (rOuterP0.y + rOuterP2.y) / 2 + params.outerUpperArmP1Y * headH };
+    armR.appendChild(svgEl('path', { d: `M ${rOuterP0.x} ${rOuterP0.y} Q ${rOuterP1.x} ${rOuterP1.y} ${rOuterP2.x} ${rOuterP2.y}`, fill: 'none' }));
 
-    const headH = torso.headH;
-    const chestY0 = torso.chestY0;
-    const chestRx = torso.chestRx;
-    const pelvisBottomY = torso.pelvisY0 + torso.pelvisH;
+    const lOuterP0 = getPointOnCircle(leftCx, leftCy, shoulderRadius, params.outerUpperArmAttachAngle, true);
+    const lOuterP2 = getPointOnCircle(elbowLeftCx, elbowLeftCy, elbowRadius, params.outerUpperArmElbowAngle, true);
+    const lOuterP1 = { x: (lOuterP0.x + lOuterP2.x) / 2 - params.outerUpperArmP1X * headH, y: (lOuterP0.y + lOuterP2.y) / 2 + params.outerUpperArmP1Y * headH };
+    armL.appendChild(svgEl('path', { d: `M ${lOuterP0.x} ${lOuterP0.y} Q ${lOuterP1.x} ${lOuterP1.y} ${lOuterP2.x} ${lOuterP2.y}`, fill: 'none' }));
 
-    // В профиле руки рисуем как одну линию с небольшим изгибом
-    const shoulderX = geo.centerX - chestRx * 0.3;
-    const shoulderY = chestY0 + headH * 0.3;
-    const elbowX = shoulderX + headH * 0.1;
-    const elbowY = shoulderY + headH * 0.8;
-    const wristX = shoulderX - headH * 0.1;
-    const wristY = pelvisBottomY - headH * 0.2;
+    const rInnerP0 = getPointOnCircle(rightCx, rightCy, shoulderRadius, params.innerUpperArmAttachAngle, false);
+    const rInnerP2 = getPointOnCircle(elbowRightCx, elbowRightCy, elbowRadius, params.innerUpperArmElbowAngle, false);
+    const rInnerP1 = { x: (rInnerP0.x + rInnerP2.x) / 2 + params.innerUpperArmP1X * headH, y: (rInnerP0.y + rInnerP2.y) / 2 + params.innerUpperArmP1Y * headH };
+    armR.appendChild(svgEl('path', { d: `M ${rInnerP0.x} ${rInnerP0.y} Q ${rInnerP1.x} ${rInnerP1.y} ${rInnerP2.x} ${rInnerP2.y}`, fill: 'none' }));
 
-    const r = params.shoulderRadiusMul * headH * 0.15;
-    
-    // Рисуем на обеих группах для совместимости, но визуально это одна рука в профиль
-    const pathData = `M ${shoulderX} ${shoulderY} Q ${elbowX} ${elbowY} ${wristX} ${wristY}`;
-    armL.appendChild(svgEl('path', { d: pathData, fill: 'none' }));
-    armR.appendChild(svgEl('path', { d: pathData, fill: 'none' }));
-    
-    armL.appendChild(svgEl('circle', { cx: shoulderX, cy: shoulderY, r: r, fill: 'none', 'stroke-opacity': 0.5 }));
-    armL.appendChild(svgEl('circle', { cx: elbowX, cy: elbowY, r: r * 0.6, fill: 'none', 'stroke-opacity': 0.5 }));
-    armL.appendChild(svgEl('circle', { cx: wristX, cy: wristY, r: r * 0.5, fill: 'none', 'stroke-opacity': 0.5 }));
+    const lInnerP0 = getPointOnCircle(leftCx, leftCy, shoulderRadius, params.innerUpperArmAttachAngle, true);
+    const lInnerP2 = getPointOnCircle(elbowLeftCx, elbowLeftCy, elbowRadius, params.innerUpperArmElbowAngle, true);
+    const lInnerP1 = { x: (lInnerP0.x + lInnerP2.x) / 2 - params.innerUpperArmP1X * headH, y: (lInnerP0.y + lInnerP2.y) / 2 + params.innerUpperArmP1Y * headH };
+    armL.appendChild(svgEl('path', { d: `M ${lInnerP0.x} ${lInnerP0.y} Q ${lInnerP1.x} ${lInnerP1.y} ${lInnerP2.x} ${lInnerP2.y}`, fill: 'none' }));
 
-    window.Arm.lastGeometry = { leftCx: shoulderX, leftCy: shoulderY, shoulderRadius: r, rightCx: shoulderX, rightCy: shoulderY, elbowLeftCx: elbowX, elbowLeftCy: elbowY, elbowRadius: r * 0.6, elbowRightCx: elbowX, elbowRightCy: elbowY };
+    // === ПРЕДПЛЕЧЬЕ ===
+    const rForeP0 = getPointOnCircle(wristRightCx, wristRightCy, wristRadius, params.forearmWristAttachAngle, false);
+    const rForeP2 = getPointOnCircle(elbowRightCx, elbowRightCy, elbowRadius, params.forearmElbowAttachAngle, false);
+    const rForeP1 = { x: (rForeP0.x + rForeP2.x) / 2 + params.forearmP1OffsetX * headH, y: (rForeP0.y + rForeP2.y) / 2 + params.forearmP1OffsetY * headH };
+    armR.appendChild(svgEl('path', { d: `M ${rForeP0.x} ${rForeP0.y} Q ${rForeP1.x} ${rForeP1.y} ${rForeP2.x} ${rForeP2.y}`, fill: 'none' }));
+
+    const lForeP0 = getPointOnCircle(wristLeftCx, wristLeftCy, wristRadius, params.forearmWristAttachAngle, true);
+    const lForeP2 = getPointOnCircle(elbowLeftCx, elbowLeftCy, elbowRadius, params.forearmElbowAttachAngle, true);
+    const lForeP1 = { x: (lForeP0.x + lForeP2.x) / 2 - params.forearmP1OffsetX * headH, y: (lForeP0.y + lForeP2.y) / 2 + params.forearmP1OffsetY * headH };
+    armL.appendChild(svgEl('path', { d: `M ${lForeP0.x} ${lForeP0.y} Q ${lForeP1.x} ${lForeP1.y} ${lForeP2.x} ${lForeP2.y}`, fill: 'none' }));
+
+    const rForeInP0 = getPointOnCircle(wristRightCx, wristRightCy, wristRadius, params.forearmInnerWristAngle, false);
+    const rForeInP3 = getPointOnCircle(elbowRightCx, elbowRightCy, elbowRadius, params.forearmInnerElbowAngle, false);
+    const rForeDx = rForeInP3.x - rForeInP0.x;
+    const rForeDy = rForeInP3.y - rForeInP0.y;
+    const rForeInP1 = { x: rForeInP0.x + rForeDx * 0.33 + params.forearmInnerP1OffsetX * headH, y: rForeInP0.y + rForeDy * 0.33 + params.forearmInnerP1OffsetY * headH };
+    const rForeInP2 = { x: rForeInP0.x + rForeDx * 0.66 + params.forearmInnerP2OffsetX * headH, y: rForeInP0.y + rForeDy * 0.66 + params.forearmInnerP2OffsetY * headH };
+    armR.appendChild(svgEl('path', { d: `M ${rForeInP0.x} ${rForeInP0.y} C ${rForeInP1.x} ${rForeInP1.y}, ${rForeInP2.x} ${rForeInP2.y}, ${rForeInP3.x} ${rForeInP3.y}`, fill: 'none' }));
+
+    const lForeInP0 = getPointOnCircle(wristLeftCx, wristLeftCy, wristRadius, params.forearmInnerWristAngle, true);
+    const lForeInP3 = getPointOnCircle(elbowLeftCx, elbowLeftCy, elbowRadius, params.forearmInnerElbowAngle, true);
+    const lForeDx = lForeInP3.x - lForeInP0.x;
+    const lForeDy = lForeInP3.y - lForeInP0.y;
+    const lForeInP1 = { x: lForeInP0.x + lForeDx * 0.33 - params.forearmInnerP1OffsetX * headH, y: lForeInP0.y + lForeDy * 0.33 + params.forearmInnerP1OffsetY * headH };
+    const lForeInP2 = { x: lForeInP0.x + lForeDx * 0.66 - params.forearmInnerP2OffsetX * headH, y: lForeInP0.y + lForeDy * 0.66 + params.forearmInnerP2OffsetY * headH };
+    armL.appendChild(svgEl('path', { d: `M ${lForeInP0.x} ${lForeInP0.y} C ${lForeInP1.x} ${lForeInP1.y}, ${lForeInP2.x} ${lForeInP2.y}, ${lForeInP3.x} ${lForeInP3.y}`, fill: 'none' }));
+
+    // === МАРКЕРЫ ===
+    const mR = headH * 0.012;
+    const markers = [
+      { x: leftCx, y: leftCy, c: '#2563eb' }, { x: rightCx, y: rightCy, c: '#2563eb' },
+      { x: elbowLeftCx, y: elbowLeftCy, c: '#f59e0b' }, { x: elbowRightCx, y: elbowRightCy, c: '#f59e0b' },
+      { x: wristLeftCx, y: wristLeftCy, c: '#16a34a' }, { x: wristRightCx, y: wristRightCy, c: '#16a34a' },
+    ];
+    for (const pt of markers) grid.appendChild(svgEl('circle', { cx: pt.x, cy: pt.y, r: mR, fill: pt.c, opacity: 0.85 }));
   }
 
   function update(geo) {
     if (!ensureDom()) return;
-    if (geo.viewAngle === 'profile') {
-      drawArmsProfile(geo);
-    } else {
-      drawArmsFrontal(geo);
-    }
+    drawArms(geo);
   }
 
   function getParams() { return { ...params }; }
