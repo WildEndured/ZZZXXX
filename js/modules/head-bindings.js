@@ -24,6 +24,7 @@
     const p = window.Head.getParams();
     const d = window.dom;
 
+    // Обновляем значения слайдеров
     d.headTilt.value = p.tilt;                  d.headTiltVal.textContent = Math.round(p.tilt);
     d.headTopShift.value = p.topShift;            d.headTopShiftVal.textContent = fmtSignedPercent(p.topShift);
     d.headBottomShift.value = p.bottomShift;      d.headBottomShiftVal.textContent = fmtSignedPercent(p.bottomShift);
