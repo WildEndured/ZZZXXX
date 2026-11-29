@@ -21,6 +21,7 @@
     marginRange: $('marginRange'), marginVal: $('marginVal'),
 
     // Голова
+    headTilt: $('headTilt'), headTiltVal: $('headTiltVal'),
     headTopShift: $('headTopShift'), headTopShiftVal: $('headTopShiftVal'),
     headBottomShift: $('headBottomShift'), headBottomShiftVal: $('headBottomShiftVal'),
     headWidthMul: $('headWidthMul'), headWidthMulVal: $('headWidthMulVal'),
@@ -32,6 +33,8 @@
     headJawAngleWidth: $('headJawAngleWidth'), headJawAngleWidthVal: $('headJawAngleWidthVal'),
 
     // Торс
+    torsoChestTilt: $('torsoChestTilt'), torsoChestTiltVal: $('torsoChestTiltVal'),
+    torsoPelvisTilt: $('torsoPelvisTilt'), torsoPelvisTiltVal: $('torsoPelvisTiltVal'),
     torsoNeckWidth: $('torsoNeckWidth'), torsoNeckWidthVal: $('torsoNeckWidthVal'),
     torsoChestWidth: $('torsoChestWidth'), torsoChestWidthVal: $('torsoChestWidthVal'),
     torsoChestHeightCorr: $('torsoChestHeightCorr'), torsoChestHeightCorrVal: $('torsoChestHeightCorrVal'),
