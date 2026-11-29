@@ -1,10 +1,11 @@
+index.html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Фигура — Этап 2</title>
-  <link rel="stylesheet" href="style.css?v=83" />
+  <link rel="stylesheet" href="style.css?v=78" />
 </head>
 <body>
   <div class="app">
@@ -34,13 +35,7 @@
 
           <g id="figureLayer" stroke="#000000" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">
             <g id="headGroup"></g>
-            
-            <g id="torsoGroup">
-               <g id="neckGroup"></g>
-               <g id="chestGroup"></g>
-               <g id="pelvisGroup"></g>
-            </g>
-
+            <g id="torsoGroup"></g>
             <g id="armLeftGroup"></g>
             <g id="armRightGroup"></g>
             <g id="legLeftGroup"></g>
@@ -63,22 +58,10 @@
             <span>Отступ сверху/снизу: <b id="marginVal">0</b>%</span>
             <input type="range" id="marginRange" min="0" max="10" step="1" value="0" />
           </label>
-          <!-- НОВЫЕ КНОПКИ: Ракурс -->
-          <label class="row">
-            <span>Ракурс:</span>
-            <div style="display: flex; gap: 8px;">
-              <button id="viewFrontBtn" class="view-btn active" style="flex: 1; padding: 8px;">Анфас</button>
-              <button id="viewProfileBtn" class="view-btn" style="flex: 1; padding: 8px;">Профиль</button>
-            </div>
-          </label>
         </section>
 
         <section class="block">
           <h2>Голова</h2>
-          <label class="row">
-            <span>Наклон головы: <b id="headTiltVal">0</b>°</span>
-            <input type="range" id="headTilt" min="-45" max="45" step="1" value="0" />
-          </label>
           <label class="row">
             <span>Верх головы: <b id="headTopShiftVal">0</b>%</span>
             <input type="range" id="headTopShift" min="0" max="0.20" step="0.01" value="0" />
@@ -119,15 +102,6 @@
 
         <section class="block">
           <h2>Торс</h2>
-          <label class="row">
-            <span>Наклон груди: <b id="torsoChestTiltVal">0</b>°</span>
-            <input type="range" id="torsoChestTilt" min="-45" max="45" step="1" value="0" />
-          </label>
-          <label class="row">
-            <span>Наклон таза: <b id="torsoPelvisTiltVal">0</b>°</span>
-            <input type="range" id="torsoPelvisTilt" min="-45" max="45" step="1" value="0" />
-          </label>
-          
           <label class="row">
             <span>Ширина шеи: <b id="torsoNeckWidthVal">20</b>%</span>
             <input type="range" id="torsoNeckWidth" min="0.05" max="0.6" step="0.01" value="0.20" />
@@ -477,6 +451,7 @@
           <button id="bezierReset" style="width: 100%; margin-bottom: 8px; background: #dc2626;">Сбросить точки</button>
           
           <div id="bezierPointsList" style="display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow-y: auto;">
+            <!-- Сюда будут генерироваться карточки точек -->
           </div>
         </section>
 
@@ -518,17 +493,17 @@
     </aside>
   </div>
 
-  <script src="js/head.js?v=83"></script>
-  <script src="js/torso.js?v=83"></script>
-  <script src="js/arm.js?v=83"></script>
-  <script src="js/leg.js?v=83"></script>
-  <script src="js/editor.js?v=83"></script>
+  <script src="js/head.js?v=78"></script>
+  <script src="js/torso.js?v=78"></script>
+  <script src="js/arm.js?v=78"></script>
+  <script src="js/leg.js?v=78"></script>
+  <script src="js/editor.js?v=78"></script>
 
-  <script src="js/modules/head-bindings.js?v=83"></script>
-  <script src="js/modules/torso-bindings.js?v=83"></script>
-  <script src="js/modules/arm-bindings.js?v=83"></script>
-  <script src="js/modules/leg-bindings.js?v=83"></script>
+  <script src="js/modules/head-bindings.js?v=78"></script>
+  <script src="js/modules/torso-bindings.js?v=78"></script>
+  <script src="js/modules/arm-bindings.js?v=78"></script>
+  <script src="js/modules/leg-bindings.js?v=78"></script>
 
-  <script src="js/main.js?v=83"></script>
+  <script src="js/main.js?v=78"></script>
 </body>
 </html>
