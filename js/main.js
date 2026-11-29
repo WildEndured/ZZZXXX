@@ -8,7 +8,7 @@
   const state = {
     heads: 5,
     margin: 0,
-    profile: 0, // НОВЫЙ ПАРАМЕТР: 0 = анфас, 1 = профиль
+    viewAngle: 'front', // 'front' или 'profile'
     underlay: { src: null, opacity: 0.5, scale: 1.0, naturalWidth: 0, naturalHeight: 0 },
   };
 
@@ -20,9 +20,8 @@
 
     headsRange: $('headsRange'), headsVal: $('headsVal'),
     marginRange: $('marginRange'), marginVal: $('marginVal'),
-    viewProfile: $('viewProfile'), viewProfileVal: $('viewProfileVal'),
+    viewFrontBtn: $('viewFrontBtn'), viewProfileBtn: $('viewProfileBtn'),
 
-    // Голова
     headTilt: $('headTilt'), headTiltVal: $('headTiltVal'),
     headTopShift: $('headTopShift'), headTopShiftVal: $('headTopShiftVal'),
     headBottomShift: $('headBottomShift'), headBottomShiftVal: $('headBottomShiftVal'),
@@ -34,7 +33,6 @@
     headJawLength: $('headJawLength'), headJawLengthVal: $('headJawLengthVal'),
     headJawAngleWidth: $('headJawAngleWidth'), headJawAngleWidthVal: $('headJawAngleWidthVal'),
 
-    // Торс
     torsoChestTilt: $('torsoChestTilt'), torsoChestTiltVal: $('torsoChestTiltVal'),
     torsoPelvisTilt: $('torsoPelvisTilt'), torsoPelvisTiltVal: $('torsoPelvisTiltVal'),
     torsoNeckWidth: $('torsoNeckWidth'), torsoNeckWidthVal: $('torsoNeckWidthVal'),
@@ -48,7 +46,6 @@
     torsoTrapNeckAttach: $('torsoTrapNeckAttach'), torsoTrapNeckAttachVal: $('torsoTrapNeckAttachVal'),
     torsoTrapShoulderAttach: $('torsoTrapShoulderAttach'), torsoTrapShoulderAttachVal: $('torsoTrapShoulderAttachVal'),
 
-    // Руки
     armShoulderRadius: $('armShoulderRadius'), armShoulderRadiusVal: $('armShoulderRadiusVal'),
     armElbowRadius: $('armElbowRadius'), armElbowRadiusVal: $('armElbowRadiusVal'),
     armWristRadius: $('armWristRadius'), armWristRadiusVal: $('armWristRadiusVal'),
@@ -79,7 +76,6 @@
     armForearmInnerP2X: $('armForearmInnerP2X'), armForearmInnerP2XVal: $('armForearmInnerP2XVal'),
     armForearmInnerP2Y: $('armForearmInnerP2Y'), armForearmInnerP2YVal: $('armForearmInnerP2YVal'),
 
-    // Ноги
     legKneeRadius: $('legKneeRadius'), legKneeRadiusVal: $('legKneeRadiusVal'),
     legAnkleRadius: $('legAnkleRadius'), legAnkleRadiusVal: $('legAnkleRadiusVal'),
     legLeftKneeX: $('legLeftKneeX'), legLeftKneeXVal: $('legLeftKneeXVal'),
@@ -111,10 +107,8 @@
     legInnerCalfP2X: $('legInnerCalfP2X'), legInnerCalfP2XVal: $('legInnerCalfP2XVal'),
     legInnerCalfP2Y: $('legInnerCalfP2Y'), legInnerCalfP2YVal: $('legInnerCalfP2YVal'),
 
-    // Подложка
     underlayFile: $('underlayFile'), opacityRange: $('opacityRange'), opacityVal: $('opacityVal'),
     scaleRange: $('scaleRange'), scaleVal: $('scaleVal'), removeUnderlay: $('removeUnderlay'),
-
     presetName: $('presetName'), savePreset: $('savePreset'), presetList: $('presetList'),
     exportSvg: $('exportSvg'), exportPng: $('exportPng'),
   };
@@ -130,7 +124,7 @@
     return { 
       canvas: CANVAS, dpi: DPI, marginPx, usableTop, usableBottom, usableHeight, headHeight,
       heads: state.heads, centerX: CANVAS / 2, topY: usableTop,
-      profile: state.profile // Передаём параметр ракурса
+      viewAngle: state.viewAngle
     };
   }
 
@@ -142,12 +136,9 @@
       const y = geo.usableTop + i * geo.headHeight;
       if (y > geo.usableBottom + 0.5) break;
       const line = document.createElementNS(ns, 'line');
-      line.setAttribute('x1', 0);
-      line.setAttribute('x2', CANVAS);
-      line.setAttribute('y1', y);
-      line.setAttribute('y2', y);
-      line.setAttribute('stroke', '#9aa0a6');
-      line.setAttribute('stroke-width', '2');
+      line.setAttribute('x1', 0); line.setAttribute('x2', CANVAS);
+      line.setAttribute('y1', y); line.setAttribute('y2', y);
+      line.setAttribute('stroke', '#9aa0a6'); line.setAttribute('stroke-width', '2');
       line.setAttribute('stroke-dasharray', '16 12');
       dom.headsLayer.appendChild(line);
     }
@@ -170,13 +161,12 @@
     dom.headsVal.textContent = state.heads;
     dom.marginVal.textContent = state.margin;
     
-    // Обновляем текст ракурса
-    if (state.profile === 0) {
-      dom.viewProfileVal.textContent = 'Анфас';
-    } else if (state.profile === 1) {
-      dom.viewProfileVal.textContent = 'Профиль';
+    if (state.viewAngle === 'front') {
+      dom.viewFrontBtn.classList.add('active');
+      dom.viewProfileBtn.classList.remove('active');
     } else {
-      dom.viewProfileVal.textContent = Math.round(state.profile * 100) + '%';
+      dom.viewProfileBtn.classList.add('active');
+      dom.viewFrontBtn.classList.remove('active');
     }
   };
 
@@ -191,14 +181,10 @@
     const ih = u.naturalHeight || box;
     const fit = Math.min(box / iw, box / ih);
     const k = fit * u.scale;
-    const drawW = iw * k;
-    const drawH = ih * k;
-    const x = (box - drawW) / 2;
-    const y = (box - drawH) / 2;
-    dom.underlayImage.setAttribute('x', x);
-    dom.underlayImage.setAttribute('y', y);
-    dom.underlayImage.setAttribute('width', drawW);
-    dom.underlayImage.setAttribute('height', drawH);
+    dom.underlayImage.setAttribute('x', (box - iw * k) / 2);
+    dom.underlayImage.setAttribute('y', (box - ih * k) / 2);
+    dom.underlayImage.setAttribute('width', iw * k);
+    dom.underlayImage.setAttribute('height', ih * k);
     dom.underlayImage.setAttribute('preserveAspectRatio', 'none');
     dom.removeUnderlay.disabled = false;
   }
@@ -206,11 +192,8 @@
   dom.headsRange.addEventListener('input', (e) => { state.heads = parseFloat(e.target.value); window.applyState(); });
   dom.marginRange.addEventListener('input', (e) => { state.margin = parseInt(e.target.value, 10); window.applyState(); });
   
-  // НОВЫЙ ОБРАБОТЧИК: Ракурс
-  dom.viewProfile.addEventListener('input', (e) => { 
-    state.profile = parseFloat(e.target.value); 
-    window.applyState(); 
-  });
+  dom.viewFrontBtn.addEventListener('click', () => { state.viewAngle = 'front'; window.applyState(); });
+  dom.viewProfileBtn.addEventListener('click', () => { state.viewAngle = 'profile'; window.applyState(); });
 
   dom.underlayFile.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
@@ -224,8 +207,7 @@
         state.underlay.naturalWidth = img.naturalWidth;
         state.underlay.naturalHeight = img.naturalHeight;
         state.underlay.scale = 1.0;
-        dom.scaleRange.value = 100;
-        dom.scaleVal.textContent = 100;
+        dom.scaleRange.value = 100; dom.scaleVal.textContent = 100;
         window.applyState();
       };
       img.src = dataUrl;
@@ -249,7 +231,7 @@
 
   function snapshotState() {
     return {
-      heads: state.heads, margin: state.margin, profile: state.profile,
+      heads: state.heads, margin: state.margin, viewAngle: state.viewAngle,
       head: window.Head ? window.Head.getParams() : null,
       torso: window.Torso ? window.Torso.getParams() : null,
       arm: window.Arm ? window.Arm.getParams() : null,
@@ -261,11 +243,11 @@
     if (!snap) return;
     if (typeof snap.heads === 'number') { state.heads = snap.heads; dom.headsRange.value = snap.heads; }
     if (typeof snap.margin === 'number') { state.margin = snap.margin; dom.marginRange.value = snap.margin; }
-    if (typeof snap.profile === 'number') { state.profile = snap.profile; dom.viewProfile.value = snap.profile; }
-    if (window.Head) { if (snap.head && typeof snap.head === 'object') { window.Head.resetParams(); window.Head.setParams(snap.head); } else { window.Head.resetParams(); } window.HeadBindings.sync(); }
-    if (window.Torso) { if (snap.torso && typeof snap.torso === 'object') { window.Torso.resetParams(); window.Torso.setParams(snap.torso); } else { window.Torso.resetParams(); } window.TorsoBindings.sync(); }
-    if (window.Arm) { if (snap.arm && typeof snap.arm === 'object') { window.Arm.resetParams(); window.Arm.setParams(snap.arm); } else { window.Arm.resetParams(); } window.ArmBindings.sync(); }
-    if (window.Leg) { if (snap.leg && typeof snap.leg === 'object') { window.Leg.resetParams(); window.Leg.setParams(snap.leg); } else { window.Leg.resetParams(); } window.LegBindings.sync(); }
+    if (typeof snap.viewAngle === 'string') { state.viewAngle = snap.viewAngle; }
+    if (window.Head) { if (snap.head) { window.Head.resetParams(); window.Head.setParams(snap.head); } else { window.Head.resetParams(); } window.HeadBindings.sync(); }
+    if (window.Torso) { if (snap.torso) { window.Torso.resetParams(); window.Torso.setParams(snap.torso); } else { window.Torso.resetParams(); } window.TorsoBindings.sync(); }
+    if (window.Arm) { if (snap.arm) { window.Arm.resetParams(); window.Arm.setParams(snap.arm); } else { window.Arm.resetParams(); } window.ArmBindings.sync(); }
+    if (window.Leg) { if (snap.leg) { window.Leg.resetParams(); window.Leg.setParams(snap.leg); } else { window.Leg.resetParams(); } window.LegBindings.sync(); }
     window.applyState();
   }
 
@@ -341,7 +323,6 @@
   function init() {
     dom.headsRange.value = state.heads;
     dom.marginRange.value = state.margin;
-    dom.viewProfile.value = state.profile;
     dom.opacityRange.value = Math.round(state.underlay.opacity * 100);
     dom.opacityVal.textContent = Math.round(state.underlay.opacity * 100);
     dom.scaleRange.value = Math.round(state.underlay.scale * 100);
